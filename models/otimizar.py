@@ -27,7 +27,7 @@ def _painel():
     return lambda texto: bloco.update({"text/plain": texto}, raw=True)
 
 
-def otimizar(modelo: str, n_trials: int = 20, metrica: str = "rmse", dataset: str = "imputado"):
+def otimizar(modelo: str, n_trials: int = 20, metrica: str = "wape", dataset: str = "imputado"):
     if modelo not in MODELOS:
         raise ValueError(f"Modelo '{modelo}' não encontrado. Adicione-o em models/modelos.py.")
     if not callable(MODELOS[modelo].get("espaco")):
@@ -47,7 +47,7 @@ def otimizar(modelo: str, n_trials: int = 20, metrica: str = "rmse", dataset: st
             texto = f"{rotulo} — trial {n}/{n_trials}"
             if resultados:
                 ultimos = " · ".join(f"{v:.5g}" for v in resultados[-5:])
-                texto += f"\n  últimos rmses: {ultimos} | melhor: {melhor(resultados):.5g}"
+                texto += f"\n  últimos {metrica}: {ultimos} | melhor: {melhor(resultados):.5g}"
             atualizar(texto)
 
         params = MODELOS[modelo]["espaco"](trial)

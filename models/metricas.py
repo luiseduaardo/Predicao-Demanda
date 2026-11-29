@@ -11,11 +11,13 @@ def regression_metrics(y_true_raw, y_pred_log, y_true_log) -> dict:
     y_true_raw = np.asarray(y_true_raw, dtype=float)
     y_pred_raw = to_units(np.asarray(y_pred_log, dtype=float))
 
+    denom = np.sum(np.abs(y_true_raw))
+    wape = float(np.sum(np.abs(y_true_raw - y_pred_raw)) / denom) if denom > 0 else np.nan
+
     return {
         "rmse_log": float(np.sqrt(mean_squared_error(y_true_log, y_pred_log))),
         "mae_log": float(mean_absolute_error(y_true_log, y_pred_log)),
-        "r2_log": float(r2_score(y_true_log, y_pred_log)),
         "rmse": float(np.sqrt(mean_squared_error(y_true_raw, y_pred_raw))),
         "mae": float(mean_absolute_error(y_true_raw, y_pred_raw)),
-        "r2": float(r2_score(y_true_raw, y_pred_raw))
+        "wape": wape
     }
