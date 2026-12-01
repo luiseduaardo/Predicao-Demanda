@@ -12,13 +12,16 @@ from modelos import MODELOS
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 
 
-def carregar_runs() -> pd.DataFrame:
+def carregar_runs(dataset: str | None = None) -> pd.DataFrame:
+    """Métricas de validação de cada run salva. Com `dataset`, carrega só as runs dele."""
     validacao, linhas = {}, []
     for pasta in sorted(PASTA_RUNS.iterdir()):
         if not (pasta / "config.json").exists():
             continue
         config = json.loads((pasta / "config.json").read_text())
         ds = config["dataset"]
+        if dataset is not None and ds != dataset:
+            continue
         if ds not in validacao:
             validacao[ds] = carregar(ds, "validacao")
         X, y, y_unidades = validacao[ds]
