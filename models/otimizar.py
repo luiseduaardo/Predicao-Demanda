@@ -27,7 +27,7 @@ def _painel():
     return lambda texto: bloco.update({"text/plain": texto}, raw=True)
 
 
-def otimizar(modelo: str, n_trials: int = 20, metrica: str = "wape", dataset: str = "imputado"):
+def otimizar(modelo: str, n_trials: int = 20, metrica: str = "wape", dataset: str = "imputado_curva"):
     if modelo not in MODELOS:
         raise ValueError(f"Modelo '{modelo}' não encontrado. Adicione-o em models/modelos.py.")
     if not callable(MODELOS[modelo].get("espaco")):
@@ -80,7 +80,7 @@ if __name__ == "__main__":
     p.add_argument("modelo")
     p.add_argument("--n_trials", type=int, default=20)
     p.add_argument("--metrica", default="rmse")
-    p.add_argument("--dataset", default="imputado", choices=DATASETS)
+    p.add_argument("--dataset", default="imputado_curva", choices=DATASETS)
     a = p.parse_args()
 
     estudo = otimizar(a.modelo, a.n_trials, a.metrica, a.dataset)

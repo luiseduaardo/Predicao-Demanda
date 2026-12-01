@@ -6,7 +6,7 @@ from pathlib import Path
 import joblib
 import wandb
 
-from carregar_dados import DATASETS, carregar
+from carregar_dados import DATASETS, DATASETS_INFO, carregar
 from metricas import regression_metrics
 from modelos import MODELOS
 
@@ -15,7 +15,7 @@ MODO_WANDB = "online"
 PASTA_RUNS = Path(__file__).resolve().parent / "runs"
 
 
-def rodar(modelo: str, params: dict | None = None, dataset: str = "imputado", grupo: str | None = None,
+def rodar(modelo: str, params: dict | None = None, dataset: str = "imputado_curva", grupo: str | None = None,
           verbose: bool = True) -> dict:
     """Treina e registra uma run. Devolve {"run_id", "wandb_id", "validacao"}."""
     if modelo not in MODELOS:
@@ -26,11 +26,13 @@ def rodar(modelo: str, params: dict | None = None, dataset: str = "imputado", gr
     pasta = PASTA_RUNS / run_id
     pasta.mkdir(parents=True, exist_ok=True)
 
-    config = {"modelo": modelo, "dataset": dataset, "params": params}
-    
+    # base e nível da elasticidade viram campos próprios, para agrupar e filtrar no W&B
+    base, elasticidade = DATASETS_INFO[dataset]
+    config = {"modelo": modelo, "dataset": dataset, "base": base, "elasticidade": elasticidade, "params": params}
+
     # tira as mensagens do W&B
     settings = wandb.Settings(silent=True, x_disable_stats=True, x_disable_meta=True)
-    run = wandb.init(project=PROJETO_WANDB, name=run_id, group=grupo, tags=[dataset, modelo],
+    run = wandb.init(project=PROJETO_WANDB, name=run_id, group=grupo, tags=[dataset, base, f"elasticidade_{elasticidade}", modelo],
                      mode=MODO_WANDB, dir=str(PASTA_RUNS), config=config, settings=settings)
 
     try:
@@ -71,7 +73,7 @@ def marcar_melhor(wandb_id: str, tag: str = "best") -> None:
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("modelo")
-    p.add_argument("--dataset", default="imputado", choices=DATASETS)
+    p.add_argument("--dataset", default="imputado_curva", choices=DATASETS)
     a = p.parse_args()
 
     rodar(a.modelo, dataset=a.dataset)
