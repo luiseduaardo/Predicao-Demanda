@@ -18,10 +18,11 @@ A arquitetura dessa modelagem consiste em:
 
 ## Como funciona
 
-1. `rodar("ridge", {"alpha": 1.0})` lê os dados, cria o modelo com esses hiperparâmetros e o treina.
+1. `rodar(modelo, {hiperparâmetros})` lê os dados, cria o modelo com esses hiperparâmetros e o treina.
 2. Calcula as métricas no treino e na validação.
 3. Envia hiperparâmetros e métricas ao W&B, e salva `modelo.joblib` e `config.json` em `models/runs/<run_id>/`.
-4. `otimizar` repete isso várias vezes, deixando o Optuna escolher os hiperparâmetros de cada tentativa. As tentativas ficam agrupadas no W&B.
+4. `otimizar` repete isso várias vezes, deixando o Optuna escolher os hiperparâmetros de cada tentativa. As tentativas ficam agrupadas no W&B, cada uma como uma run.
+5. Ao final, `otimizar` marca a melhor run com a tag `best` no W&B (modo online) e guarda o `run_id` dela para usar no `testar.py` (pelo terminal ele é impresso no fim; no notebook, veja `estudo.best_trial.user_attrs["run_id"]`). O progresso aparece como uma linha por trial no terminal, ou como um bloco que se atualiza no notebook; as mensagens do W&B ficam silenciadas.
 
 ## Uso
 
@@ -49,7 +50,8 @@ pip install -r requirements.txt
 #### Treinamento com os parâmetros padrão
 
 ```bash
-python models/experimento.py baseline                          # dataset imputado (padrão)
+python models/experimento.py baseline                          # dataset imputado_curva (padrão)
+python models/experimento.py baseline --dataset imputado_categoria
 python models/experimento.py baseline --dataset sem_faltantes
 ```
 
@@ -57,7 +59,7 @@ python models/experimento.py baseline --dataset sem_faltantes
 
 ```bash
 python models/otimizar.py elasticnet --n_trials 20
-python models/otimizar.py elasticnet --n_trials 20 --dataset sem_faltantes
+python models/otimizar.py elasticnet --n_trials 20 --dataset imputado_categoria
 ```
 
 #### Teste final com base no ID
@@ -76,10 +78,16 @@ from experimento import rodar
 rodar("ridge", {"alpha": 10.0})
 ```
 
+## Dados
+
+Os modelos usam as versões de `data/processed/` geradas no notebook 4:
+
+* `imputado_curva` usa todas as linhas, com índice de preço imputada para cálculo da elasticidade por curva
+* `imputado_categoria` usa todas as linhas, com índice de preço imputada para cálculo da elasticidade por categoria
+* `sem_faltantes` usa somente o IP dos produtos cadastrados na tabela de produtos, removendo os que não possuem correspondência
+
 ## Weights & Biases
 
 Por padrão `MODO_WANDB = "online"`, então rode `wandb login` antes. Para trabalhar sem login, troque para `"offline"`: os registros ficam em `models/runs/wandb/` e podem ser enviados depois com `wandb sync`.
 
-## Dados
-
-Os modelos usam as versões de `data/processed/` geradas no notebook 4. O padrão é `imputado`. Use `sem_faltantes` com `--dataset sem_faltantes` no terminal ou `rodar(..., dataset="sem_faltantes")` no código. Sem essa opção, tudo roda no `imputado`.
+Cada run guarda no `config` os campos `dataset`, `base` (`imputado` ou `sem_faltantes`) e `elasticidade` (`curva` ou `categoria`), e as tags `[dataset, base, elasticidade_<nível>, modelo]`. No W&B, agrupe ou colora por `config.elasticidade` para comparar o efeito do nível da elasticidade. Compare só `imputado_curva` com `imputado_categoria`, que têm as mesmas linhas de validação.
