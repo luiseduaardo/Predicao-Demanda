@@ -13,11 +13,13 @@ def regression_metrics(y_true_raw, y_pred_log, y_true_log) -> dict:
 
     denom = np.sum(np.abs(y_true_raw))
     wape = float(np.sum(np.abs(y_true_raw - y_pred_raw)) / denom) if denom > 0 else np.nan
+    bias = float(np.sum(y_pred_raw - y_true_raw) / denom) if denom > 0 else np.nan
 
     return {
         "rmse_log": float(np.sqrt(mean_squared_error(y_true_log, y_pred_log))),
         "mae_log": float(mean_absolute_error(y_true_log, y_pred_log)),
         "rmse": float(np.sqrt(mean_squared_error(y_true_raw, y_pred_raw))),
         "mae": float(mean_absolute_error(y_true_raw, y_pred_raw)),
-        "wape": wape
+        "wape": wape,
+        "bias": bias
     }
