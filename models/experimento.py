@@ -32,8 +32,14 @@ def rodar(modelo: str, params: dict | None = None, dataset: str = "imputado_curv
 
     # tira as mensagens do W&B
     settings = wandb.Settings(silent=True, x_disable_stats=True, x_disable_meta=True)
-    run = wandb.init(project=PROJETO_WANDB, name=run_id, group=grupo, tags=[dataset, base, f"elasticidade_{elasticidade}", modelo],
-                     mode=MODO_WANDB, dir=str(PASTA_RUNS), config=config, settings=settings)
+    kwargs_init = dict(project=PROJETO_WANDB, name=run_id, group=grupo,
+                       tags=[dataset, base, f"elasticidade_{elasticidade}", modelo],
+                       dir=str(PASTA_RUNS), config=config, settings=settings)
+    try:
+        run = wandb.init(mode=MODO_WANDB, **kwargs_init)
+    except Exception as e:   # timeout/falha de comunicação com a API: segue o treino com a run offline
+        print(f"[{run_id}] W&B indisponível ({type(e).__name__}); run salva só localmente (offline).")
+        run = wandb.init(mode="offline", **kwargs_init)
 
     try:
         X, y, y_unidades = carregar(dataset, "treino")
@@ -54,7 +60,11 @@ def rodar(modelo: str, params: dict | None = None, dataset: str = "imputado_curv
             print(f"[{run_id}] validação: " + "  ".join(f"{k}={v:.4f}" for k, v in validacao.items()))
         wandb_id = run.id
     finally:
-        run.finish()
+        try:
+            run.finish()
+        except Exception as e:
+            print(f"[{run_id}] falha ao finalizar/sincronizar a run no W&B ({type(e).__name__}); "
+                  f"sincronize depois com `wandb sync`.")
 
     return {"run_id": run_id, "wandb_id": wandb_id, "validacao": validacao}
 
@@ -63,11 +73,14 @@ def marcar_melhor(wandb_id: str, tag: str = "best") -> None:
     """Adiciona a tag `best` na run do W&B (só no modo online)."""
     if MODO_WANDB != "online":
         return
-    api = wandb.Api()
-    run = api.run(f"{api.default_entity}/{PROJETO_WANDB}/{wandb_id}")
-    if tag not in run.tags:
-        run.tags = [*run.tags, tag]
-        run.update()
+    try:
+        api = wandb.Api(timeout=30)
+        run = api.run(f"{api.default_entity}/{PROJETO_WANDB}/{wandb_id}")
+        if tag not in run.tags:
+            run.tags = [*run.tags, tag]
+            run.update()
+    except Exception as e:
+        print(f"Não foi possível marcar a run '{wandb_id}' com a tag '{tag}' no W&B ({type(e).__name__}).")
 
 
 if __name__ == "__main__":
